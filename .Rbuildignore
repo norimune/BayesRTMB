@@ -21,6 +21,7 @@
 ^\.git$
 ^\.gitignore$
 ^\.codex$
+^\.codex-attachments$
 ^\.agents$
 ^\.agent_shared$
 ^vignettes_archive$
@@ -31,4 +32,5 @@
 ^.*\.bak$
 ^CRAN-SUBMISSION$
 ^.*\.Rcheck$
+^BayesRTMB_.*[.]tar[.]gz$
 ^tools/check-m1-local[.]R$

@@ -1,3 +1,20 @@
+# BayesRTMB 0.5.1
+
+* Fixed bridge sampling for simplex parameters and for fits using
+  `sample(map = ...)`. Bridge sampling now reports non-convergence instead of
+  caching an unconverged estimate.
+* Corrected Jacobian adjustments for correlation, covariance, and centered
+  parameters, and for tied coordinates with identical simple bounds. Fixed
+  the positive-diagonal triangular transform and improved numerical stability
+  near parameter boundaries.
+* Validate fixed values and reject element-wise fixing for structured
+  parameters when it cannot enforce the requested value. Fixed degenerate
+  and singleton dimensions for supported parameter types.
+
+Recompute affected marginal likelihoods and Bayes factors, even if previously
+cached. Refit models when a correction changes the sampling density or when
+fixed values were not enforced.
+
 # BayesRTMB 0.5.0
 
 * Added AD-compatible `_lcdf()` and `_lccdf()` functions for supported
