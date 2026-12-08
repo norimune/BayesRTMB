@@ -150,8 +150,8 @@ An \`RTMB_Model\` object.
 #> Call:
 #> MAP Estimation via RTMB
 #> 
-#> Negative Log-Posterior: 977.95
-#> Approx. Log Marginal Likelihood (Laplace): -993.42
+#> Negative Log-Posterior: 980.71
+#> Approx. Log Marginal Likelihood (Laplace): -996.18
 #> Note: Random effects are stored in $random_effects (use ranef = TRUE to show them)
 #> 
 #> Point Estimates and 95% Wald CI:

@@ -13,7 +13,7 @@ posterior, and drawing posterior samples."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BayesRTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -1045,7 +1045,8 @@ was used when creating the model. Default is `"auto"`.</p></dd>
 <div class="section">
 <h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>fixed</code></dt>
-<dd><p>A named list of parameter values to fix.</p></dd>
+<dd><p>A named list of parameter values to fix. For a parameter
+with coupled or structural constraints, fix the entire parameter.</p></dd>
 
 
 <dt><code>silent</code></dt>

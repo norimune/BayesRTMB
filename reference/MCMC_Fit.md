@@ -671,8 +671,8 @@ Estimate the marginal likelihood by bridge sampling.
 
 - `method`:
 
-  Character; the method to use for bridge sampling (e.g., "warp3",
-  "normal"). Default is "warp3".
+  Character; the method to use for bridge sampling ("normal" or
+  "warp3"). Default is "normal".
 
 - `use_neff`:
 
@@ -690,7 +690,8 @@ Estimate the marginal likelihood by bridge sampling.
 
 #### Returns
 
-Bridge sampling result.
+Log marginal likelihood with error and ESS attributes. An error is
+raised and no new result is cached if bridge sampling does not converge.
 
 ------------------------------------------------------------------------
 

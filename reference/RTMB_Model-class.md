@@ -1081,7 +1081,8 @@ Create a model with fixed parameters.
 
 - `fixed`:
 
-  A named list of parameter values to fix.
+  A named list of parameter values to fix. For a parameter with coupled
+  or structural constraints, fix the entire parameter.
 
 - `silent`:
 

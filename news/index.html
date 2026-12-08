@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BayesRTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,7 +56,14 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.5.0" id="bayesrtmb-050">BayesRTMB 0.5.0<a class="anchor" aria-label="anchor" href="#bayesrtmb-050"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.5.1" id="bayesrtmb-051">BayesRTMB 0.5.1<a class="anchor" aria-label="anchor" href="#bayesrtmb-051"></a></h2><p class="text-muted">CRAN release: 2026-12-03</p>
+<ul><li>Fixed bridge sampling for simplex parameters and for fits using <code>sample(map = ...)</code>. Bridge sampling now reports non-convergence instead of caching an unconverged estimate.</li>
+<li>Corrected Jacobian adjustments for correlation, covariance, and centered parameters, and for tied coordinates with identical simple bounds. Fixed the positive-diagonal triangular transform and improved numerical stability near parameter boundaries.</li>
+<li>Validate fixed values and reject element-wise fixing for structured parameters when it cannot enforce the requested value. Fixed degenerate and singleton dimensions for supported parameter types.</li>
+</ul><p>Recompute affected marginal likelihoods and Bayes factors, even if previously cached. Refit models when a correction changes the sampling density or when fixed values were not enforced.</p>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.5.0" id="bayesrtmb-050">BayesRTMB 0.5.0<a class="anchor" aria-label="anchor" href="#bayesrtmb-050"></a></h2><p class="text-muted">CRAN release: 2026-11-24</p>
 <ul><li>Added AD-compatible <code>_lcdf()</code> and <code>_lccdf()</code> functions for supported univariate continuous, discrete, ordered, and mixture distributions.</li>
 <li>Updated <code>generated_quantities()</code> for MCMC and variational fits so quantities computed again with the same name replace their previous values instead of creating duplicate columns.</li>
 <li>Fixed <code><a href="../reference/conditional_effects.html">conditional_effects()</a></code> and <code><a href="../reference/simple_effects.html">simple_effects()</a></code> to preserve the contrast coding used to fit regression and mixed models. <code><a href="../reference/rtmb_lmer.html">rtmb_lmer()</a></code> now explicitly defaults to sum contrasts while honoring <code>contrasts = "treatment"</code> when requested.</li>

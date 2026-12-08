@@ -124,7 +124,7 @@ rtmb_glm(
 #> 
 #> Point Estimates and 95% Wald CI:
 #>  variable  Estimate  Std. Error  Lower 95%  Upper 95% 
-#> Intercept   1.83366     0.21105    1.42000    2.24731 
+#> Intercept   1.83366     0.21105    1.42000    2.24732 
 #> b[talk]     0.28694     0.05291    0.18323    0.39064 
 #> b[perf]     0.15632     0.02987    0.09777    0.21486 
 #> sigma       0.90453     0.03693    0.83497    0.97988 
@@ -177,7 +177,7 @@ rtmb_glm(
 #> Intercept       2.64000     0.08790    2.46772    2.81228 
 #> b[cond]         0.76000     0.12431    0.51636    1.00364 
 #> sigma           0.82057     0.04103    0.74397    0.90506 
-#> sd[group:Int]   0.40233     0.07340    0.28137    0.57528 
+#> sd[group:Int]   0.40233     0.07340    0.28137    0.57527 
 #> 
 
   # MCMC sampling (chains and iterations reduced for faster execution)
@@ -201,16 +201,16 @@ rtmb_glm(
 #> sampling: 100%
   mcmc_glmer$summary()
 #>      variable     mean     sd      map     q2.5    q97.5  ess_bulk  ess_tail  rhat 
-#> lp             -510.57  11.07  -512.82  -532.24  -489.71       206       534  1.01 
-#> Intercept         2.64   0.09     2.64     2.46     2.80      1290       805  1.00 
-#> b[cond]           0.76   0.13     0.75     0.51     1.01       958       712  1.00 
-#> sigma             0.83   0.04     0.82     0.75     0.91       651       760  1.01 
-#> sd[group:Int]     0.41   0.08     0.41     0.25     0.56       336       707  1.01 
-#> r_re[1]          -0.72   0.74    -0.62    -2.20     0.69      1958       709  1.00 
-#> r_re[2]          -0.97   0.74    -1.02    -2.38     0.57      2605       753  1.00 
-#> r_re[3]           0.03   0.77     0.19    -1.47     1.46      3000       690  1.00 
-#> r_re[4]           0.60   0.75     0.75    -0.82     2.03      2337       660  1.00 
-#> r_re[5]          -0.41   0.74    -0.53    -1.79     1.08      2655       481  1.00 
+#> lp             -510.05  11.61  -506.21  -535.16  -490.05       184       212  1.01 
+#> Intercept         2.64   0.09     2.65     2.45     2.81      1007       807  1.00 
+#> b[cond]           0.76   0.13     0.75     0.51     1.02      1101       673  1.00 
+#> sigma             0.83   0.04     0.82     0.75     0.92       480       668  1.01 
+#> sd[group:Int]     0.41   0.08     0.40     0.25     0.56       247       307  1.00 
+#> r_re[1]          -0.74   0.78    -0.83    -2.28     0.76      2236       527  1.00 
+#> r_re[2]          -0.98   0.78    -0.83    -2.48     0.55      1994       680  1.00 
+#> r_re[3]           0.04   0.77    -0.05    -1.50     1.51      2299       747  1.00 
+#> r_re[4]           0.59   0.76     0.60    -0.89     2.05      1820       852  1.00 
+#> r_re[5]          -0.41   0.75    -0.28    -1.88     1.08      2048       426  1.00 
   # }
 
   # --- 4. Linear Mixed Model (rtmb_lmer) ---
@@ -256,6 +256,7 @@ rtmb_glm(
   map_rhs <- fit_rhs$optimize()
 #> Starting RTMB optimization...
 #> Warning: Best optimization run ended with singular convergence. Estimates may be usable, but check opt_history or try more starts.
+#> SE warning: sdreport() returned pdHess = FALSE; Hessian-based fallback will be attempted.
 #> SE warning: sdreport() produced non-finite standard errors; Hessian-based fallback will be attempted.
 #> SE warning: Hessian matrix was singular; using MASS::ginv() to approximate the covariance matrix.
   # Summarize only the fixed effects (slopes)

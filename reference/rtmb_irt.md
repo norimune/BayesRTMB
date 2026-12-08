@@ -87,27 +87,29 @@ rtmb_irt(
   map_2pl <- fit_2pl$optimize()
 #> Starting RTMB optimization...
 #> Warning: No optimization run reached an acceptable optimizer status; BEST is selected by the lowest objective among not converged runs ( convergence code = 1; message = function evaluation limit reached without convergence (9)). Estimates may be unreliable; consider increasing num_estimate, changing initial values, or adjusting optimizer control settings.
+#> SE warning: sdreport() returned pdHess = FALSE; Hessian-based fallback will be attempted.
+#> SE warning: Hessian could not be evaluated; standard errors may be unavailable or unreliable.
   map_2pl$summary()
 #> 
 #> Call:
 #> MAP Estimation via RTMB
 #> 
 #> Negative Log-Posterior: 334.06
-#> Approx. Log Marginal Likelihood (Laplace): -326.51
+#> Approx. Log Marginal Likelihood (Laplace): NA
 #> Note: Random effects are stored in $random_effects (use ranef = TRUE to show them)
 #> 
 #> Point Estimates and 95% Wald CI:
-#> variable     Estimate   Std. Error     Lower 95%       Upper 95% 
-#> a[Item1]      0.00017      0.00222       0.00000  14803403.02410 
-#> a[Item2]      0.00024      0.00268       0.00000    524214.81653 
-#> a[Item3]      0.33853      0.63664       0.00849        13.50088 
-#> a[Item4]      0.52727      0.55116       0.06796         4.09068 
-#> a[Item5]      0.33846      0.63717       0.00845        13.55001 
-#> b[Item1]  -2340.60797  30040.17736  -61218.27250     56537.05656 
-#> b[Item2]  -2001.47440  21926.82445  -44977.26074     40974.31193 
-#> b[Item3]     -1.35900      2.49182      -6.24287         3.52488 
-#> b[Item4]     -0.90809      0.92095      -2.71311         0.89693 
-#> b[Item5]     -1.35941      2.49533      -6.25018         3.53135 
+#> variable     Estimate  Std. Error    Lower 95%    Upper 95% 
+#> a[Item1]      0.00018     0.00000      0.00018      0.00018 
+#> a[Item2]      0.00026     0.00000      0.00026      0.00026 
+#> a[Item3]      0.33876     0.00000      0.33876      0.33876 
+#> a[Item4]      0.52739     0.00000      0.52739      0.52739 
+#> a[Item5]      0.33864     0.00000      0.33864      0.33864 
+#> b[Item1]  -2243.60243     0.00000  -2243.60243  -2243.60243 
+#> b[Item2]  -1920.04637     0.00000  -1920.04637  -1920.04637 
+#> b[Item3]     -1.35803     0.00000     -1.35803     -1.35803 
+#> b[Item4]     -0.90790     0.00000     -0.90790     -0.90790 
+#> b[Item5]     -1.35850     0.00000     -1.35850     -1.35850 
 #> 
 
   # --- 2. Ordered Data (e.g., Likert scale) ---

@@ -9,7 +9,7 @@ MCMC fit object"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BayesRTMB</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -688,7 +688,7 @@ or `"message"`.</p></dd>
 <div class="section">
 <h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>method</code></dt>
-<dd><p>Character; the method to use for bridge sampling (e.g., "warp3", "normal"). Default is "warp3".</p></dd>
+<dd><p>Character; the method to use for bridge sampling ("normal" or "warp3"). Default is "normal".</p></dd>
 
 
 <dt><code>use_neff</code></dt>
@@ -707,7 +707,8 @@ or `"message"`.</p></dd>
 </div>
 <div class="section">
 <h4 id="returns-8">Returns<a class="anchor" aria-label="anchor" href="#returns-8"></a></h4>
-<p>Bridge sampling result.</p>
+<p>Log marginal likelihood with error and ESS attributes. An error is
+raised and no new result is cached if bridge sampling does not converge.</p>
 </div>
 
 </div><p></p><hr><a id="method-mcmc_fit-WAIC"></a><div class="section">

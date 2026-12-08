@@ -195,16 +195,16 @@ rtmb_lm(
 #> sampling: 100%
   mcmc_glmer$summary()
 #>      variable     mean     sd      map     q2.5    q97.5  ess_bulk  ess_tail  rhat 
-#> lp             -509.40  11.84  -507.12  -533.00  -487.77       179       501  1.01 
-#> Intercept         2.64   0.09     2.64     2.47     2.82       983       888  1.00 
-#> b[cond]           0.76   0.12     0.76     0.51     0.97      1069       840  1.00 
-#> sigma             0.83   0.04     0.82     0.75     0.91       745       757  1.00 
-#> sd[group:Int]     0.41   0.08     0.40     0.25     0.56       272       598  1.01 
-#> r_re[1]          -0.75   0.72    -0.76    -2.24     0.75      1887       555  1.00 
-#> r_re[2]          -1.02   0.72    -1.09    -2.37     0.34      1892       757  1.01 
-#> r_re[3]           0.00   0.73     0.00    -1.37     1.41      1825       617  1.00 
-#> r_re[4]           0.62   0.78     0.69    -0.93     2.09      2042       809  1.01 
-#> r_re[5]          -0.41   0.72    -0.41    -1.88     0.97      2282       883  1.01 
+#> lp             -510.67  12.13  -508.44  -535.96  -489.19       160       347  1.01 
+#> Intercept         2.65   0.09     2.62     2.47     2.81      1201       736  1.00 
+#> b[cond]           0.75   0.12     0.78     0.51     0.99      1180       705  1.00 
+#> sigma             0.83   0.04     0.81     0.75     0.92       640       689  1.00 
+#> sd[group:Int]     0.41   0.08     0.39     0.23     0.55       288       355  1.00 
+#> r_re[1]          -0.74   0.78    -0.75    -2.38     0.79      2206       625  1.00 
+#> r_re[2]          -0.98   0.79    -1.03    -2.58     0.52      2249       526  1.00 
+#> r_re[3]           0.02   0.73    -0.09    -1.40     1.42      2262       801  1.00 
+#> r_re[4]           0.62   0.76     0.50    -0.83     2.10      2166       807  1.00 
+#> r_re[5]          -0.39   0.77    -0.33    -1.94     1.20      1932       532  1.00 
   # }
 
   # --- 4. Linear Mixed Model (rtmb_lmer) ---
@@ -280,6 +280,7 @@ rtmb_lm(
 #> Checking RTMB setup...
   map_ssp <- fit_ssp$optimize()
 #> Starting RTMB optimization...
+#> Warning: Best optimization run ended with singular convergence. Estimates may be usable, but check opt_history or try more starts.
 #> SE warning: sdreport() produced non-finite standard errors; Hessian-based fallback will be attempted.
 #> SE warning: Hessian matrix was singular; using MASS::ginv() to approximate the covariance matrix.
   map_ssp$summary("b")
@@ -287,13 +288,13 @@ rtmb_lm(
 #> Call:
 #> MAP Estimation via RTMB
 #> 
-#> Negative Log-Posterior: 390.80
+#> Negative Log-Posterior: 392.52
 #> Approx. Log Marginal Likelihood (Laplace): NA
 #> 
 #> Point Estimates and 95% Wald CI:
 #> variable  Estimate  Std. Error  Lower 95%  Upper 95% 
-#> b[talk]    0.26100     0.05297    0.15717    0.36483 
-#> b[perf]    0.15004     0.02966    0.09192    0.20817 
-#> b[skill]   0.18076     0.06487    0.05362    0.30790 
+#> b[talk]    0.28005     0.05328    0.17563    0.38447 
+#> b[perf]    0.15234     0.03009    0.09337    0.21131 
+#> b[skill]   0.00000     0.00000   -0.00000    0.00000 
 #> 
 ```

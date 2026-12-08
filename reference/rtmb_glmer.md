@@ -252,16 +252,16 @@ rtmb_glmer(
 #> sampling: 100%
   mcmc_glmer$summary()
 #>      variable     mean     sd      map     q2.5    q97.5  ess_bulk  ess_tail  rhat 
-#> lp             -510.82  11.19  -508.12  -533.33  -490.23       150       287  1.01 
-#> Intercept         2.64   0.09     2.63     2.48     2.82      1212       769  1.00 
-#> b[cond]           0.76   0.13     0.77     0.51     1.02      1202       794  1.00 
-#> sigma             0.83   0.04     0.83     0.75     0.92       642       406  1.00 
-#> sd[group:Int]     0.41   0.08     0.42     0.26     0.56       258       426  1.01 
-#> r_re[1]          -0.75   0.81    -0.82    -2.41     0.79      1741       428  1.00 
-#> r_re[2]          -0.98   0.75    -0.83    -2.49     0.48      2993       619  1.00 
-#> r_re[3]           0.04   0.76    -0.10    -1.52     1.55      1709       489  1.01 
-#> r_re[4]           0.62   0.73     0.43    -0.78     2.03      2141       818  1.00 
-#> r_re[5]          -0.39   0.76    -0.46    -1.88     1.08      2131       635  1.00 
+#> lp             -510.42  11.71  -508.60  -534.69  -489.11       123       308  1.04 
+#> Intercept         2.64   0.09     2.66     2.46     2.81       985       834  1.00 
+#> b[cond]           0.77   0.13     0.75     0.53     1.03       955       811  1.00 
+#> sigma             0.83   0.04     0.83     0.75     0.92       356       867  1.01 
+#> sd[group:Int]     0.41   0.08     0.40     0.24     0.57       215       227  1.02 
+#> r_re[1]          -0.74   0.71    -0.69    -2.11     0.71      1186       757  1.00 
+#> r_re[2]          -0.95   0.77    -0.99    -2.42     0.64      1583       752  1.00 
+#> r_re[3]           0.05   0.76     0.10    -1.43     1.58      1788       840  1.00 
+#> r_re[4]           0.60   0.78     0.78    -0.96     2.19      2194       721  1.00 
+#> r_re[5]          -0.39   0.83    -0.56    -2.17     1.35      2082       927  1.00 
   # }
 
   # --- 4. Linear Mixed Model (rtmb_lmer) ---
@@ -337,6 +337,7 @@ rtmb_glmer(
 #> Checking RTMB setup...
   map_ssp <- fit_ssp$optimize()
 #> Starting RTMB optimization...
+#> Warning: Best optimization run ended with singular convergence. Estimates may be usable, but check opt_history or try more starts.
 #> SE warning: sdreport() produced non-finite standard errors; Hessian-based fallback will be attempted.
 #> SE warning: Hessian matrix was singular; using MASS::ginv() to approximate the covariance matrix.
   map_ssp$summary("b")
