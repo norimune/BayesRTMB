@@ -61,3 +61,37 @@ test_that("bridge sampling rejects failure without updating the cache", {
   singular$fit[, , 2] <- 1
   expect_error(singular$bridgesampling(), "proposal covariance is singular")
 })
+
+test_that("bridge error calculation avoids underflow in relative variance", {
+  weights <- c(1, 0.5, 0.25, 0)
+  expected <- var(weights) / mean(weights)^2
+  expect_equal(.bridge_relative_variance(log(weights)), expected)
+  expect_equal(.bridge_relative_variance(log(weights) - 1000), expected)
+  expect_equal(.bridge_relative_variance(log(weights) - 500), expected)
+})
+
+test_that("Warp-III reuses the posterior log densities", {
+  set.seed(42)
+  center <- c(1, 3)
+  U <- chol(matrix(c(2, 0.8, 0.8, 1), nrow = 2))
+  draws <- sweep(matrix(rnorm(4000), ncol = 2) %*% U, 2, center, "+")
+  evaluations <- 0L
+  fit_class <- R6::R6Class(
+    inherit = MCMC_Fit,
+    public = list(
+      initialize = function() {},
+      unconstrain_draws = function() draws,
+      log_prob = function() {
+        function(z) {
+          evaluations <<- evaluations + 1L
+          dmvnorm_log(z, center, U) - 80
+        }
+      }
+    )
+  )
+  fit <- fit_class$new()
+  fit$model <- list()
+  log_ml <- fit$bridgesampling(method = "warp3", seed = 42)
+  expect_equal(as.numeric(log_ml) + 80, 0, tolerance = 0.02)
+  expect_equal(evaluations, 2L * nrow(draws))
+})

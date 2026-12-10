@@ -14,6 +14,14 @@ dmvnorm_log <- function(x, mean, U) {
   -(k / 2) * log(2 * pi) - 0.5 * log_det - 0.5 * mahalanobis_dist
 }
 
+.bridge_relative_variance <- function(log_weights) {
+  shift <- max(log_weights)
+  if (!is.finite(shift)) return(Inf)
+  # The scale factor cancels in the ratio of variance to squared mean.
+  weights <- exp(log_weights - shift)
+  var(weights) / mean(weights)^2
+}
+
 #' MCMC fit object
 #'
 #' An R6 class storing posterior samples and related information
@@ -725,30 +733,31 @@ MCMC_Fit <- R6::R6Class(
         L_chol <- t(chol(covz + diag(0.0001, Q)))
         log_det_L <- sum(log(diag(L_chol)))
 
-        eta_post <- t(solve(L_chol, t(sweep(z_post, 2, meanz, "-"))))
+        z_centered <- sweep(z_post, 2, meanz, "-")
+        eta_post <- t(solve(L_chol, t(z_centered)))
         eta_prop <- matrix(rnorm(M2 * Q), nrow = M2, ncol = Q)
 
         log_propose_std <- function(eta) {
           sum(dnorm(eta, mean = 0, sd = 1, log = TRUE))
         }
 
-        log_target_warp3 <- function(eta) {
-          z_plus  <- meanz + as.vector(L_chol %*% eta)
-          z_minus <- meanz - as.vector(L_chol %*% eta)
-
-          lp_plus  <- log_prob_fn(z_plus)
-          lp_minus <- log_prob_fn(z_minus)
-
-          max_lp <- max(lp_plus, lp_minus)
-          if (is.infinite(max_lp)) return(max_lp)
-
-          log_mix <-
-            log(0.5) + max_lp + log(exp(lp_plus - max_lp) + exp(lp_minus - max_lp))
-          return(log_mix + log_det_L)
+        log_target_warp3 <- function(lp_plus, lp_minus) {
+          hi <- pmax(lp_plus, lp_minus)
+          lo <- pmin(lp_plus, lp_minus)
+          ok <- is.finite(hi)
+          hi[ok] <- hi[ok] + log1p(exp(lo[ok] - hi[ok]))
+          hi - log(2) + log_det_L
         }
 
-        log_L1 <- apply(eta_post, 1, log_target_warp3) - apply(eta_post, 1, log_propose_std)
-        log_L2 <- apply(eta_prop, 1, log_target_warp3) - apply(eta_prop, 1, log_propose_std)
+        # The positive branch maps back to z_post, whose density is already known.
+        z_reflected <- sweep(-z_centered, 2, meanz, "+")
+        lp_reflected <- apply(z_reflected, 1, log_prob_fn)
+        lp_proposed <- apply(eta_prop, 1, function(eta) {
+          offset <- as.vector(L_chol %*% eta)
+          log_target_warp3(log_prob_fn(meanz + offset), log_prob_fn(meanz - offset))
+        })
+        log_L1 <- log_target_warp3(lp_post, lp_reflected) - apply(eta_post, 1, log_propose_std)
+        log_L2 <- lp_proposed - apply(eta_prop, 1, log_propose_std)
       }
 
       if (any(!is.finite(log_L1)) || anyNA(log_L2) || any(log_L2 == Inf)) {
@@ -801,15 +810,10 @@ MCMC_Fit <- R6::R6Class(
       res <- logml.bs
 
       if (method == "normal") {
-        f1_vec <- exp(log_ml - log_denom(log_L1, log_ml))
-        f2_vec <- exp(log_L2 - log_denom(log_L2, log_ml))
-
-        V1 <- var(f1_vec)
-        V2 <- var(f2_vec)
-        E1 <- mean(f1_vec)
-        E2 <- mean(f2_vec)
-
-        re2 <- V1 / (n_eff * E1^2) + V2 / (M2 * E2^2)
+        log_f1 <- log_ml - log_denom(log_L1, log_ml)
+        log_f2 <- log_L2 - log_denom(log_L2, log_ml)
+        re2 <- .bridge_relative_variance(log_f1) / n_eff +
+          .bridge_relative_variance(log_f2) / M2
         error_logml <- sqrt(re2)
 
         cat(sprintf("Bridge Sampling Converged: LogML = %.3f (Error = %.4f, ESS = %.1f)\n", logml.bs, error_logml, n_eff))
