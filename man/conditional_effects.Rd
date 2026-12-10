@@ -35,6 +35,7 @@ An object of class `ce_rtmb` containing the predicted values and their credible 
 \description{
 Calculate and visualize the predicted values (marginal effects) of a variable,
 potentially conditional on the levels of another variable (interaction).
+The ordered and sequential families are not supported.
 }
 \examples{
 \donttest{

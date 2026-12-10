@@ -3,6 +3,7 @@
 #' @description
 #' Calculate and visualize the predicted values (marginal effects) of a variable,
 #' potentially conditional on the levels of another variable (interaction).
+#' The ordered and sequential families are not supported.
 #'
 #' @param fit Model fit object (e.g., `mcmc_fit`, `map_fit`).
 #' @param effect Name of the variable to visualize (e.g., "X1" or "X1:X2").
@@ -41,7 +42,7 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
     if (!is.logical(sd_slice) || length(sd_slice) != 1L || is.na(sd_slice)) {
       stop("'sd_slice' must be TRUE, FALSE, or NULL.", call. = FALSE)
     }
-    return(isTRUE(sd_slice))
+    return(is.numeric(x) && isTRUE(sd_slice))
   }
   is.numeric(x) && length(unique(x[!is.na(x)])) >= 6
 }
@@ -52,7 +53,7 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
       mean(x, na.rm = TRUE)
     } else if (is.factor(x) || is.character(x)) {
       tbl <- table(x)
-      factor(names(tbl)[which.max(tbl)], levels = levels(as.factor(x)))
+      if (length(tbl)) x[match(names(tbl)[which.max(tbl)], as.character(x))] else x[NA_integer_]
     } else {
       x[1]
     }
@@ -62,15 +63,23 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
 
 .ce_model_matrix <- function(fit, newdata) {
   model_obj <- fit$model
-  fixed_form <- nobars(model_obj$formula)
-  rhs <- delete.response(terms(fixed_form))
-  mf_raw <- model.frame(rhs, data = model_obj$raw_data, na.action = na.pass)
-  xlev <- .getXlevels(terms(rhs), mf_raw)
+  rhs <- model_obj$extra$X_pred_terms
+  xlev <- model_obj$extra$X_xlevels
+  mf_raw <- NULL
+  if (is.null(rhs)) {
+    rhs <- delete.response(terms(nobars(model_obj$formula)))
+    mf_raw <- model.frame(rhs, data = model_obj$raw_data, na.action = na.pass)
+    rhs <- terms(mf_raw)
+    xlev <- .getXlevels(rhs, mf_raw)
+  }
 
   contrasts_arg <- model_obj$extra$X_contrasts
   if (is.null(contrasts_arg) || length(contrasts_arg) == 0L) {
     contrast_type <- model_obj$contrasts
     if (!is.null(contrast_type) && contrast_type %in% c("treatment", "sum")) {
+      if (is.null(mf_raw)) {
+        mf_raw <- model.frame(rhs, data = model_obj$raw_data, na.action = na.pass, xlev = xlev)
+      }
       factor_vars <- names(mf_raw)[vapply(
         mf_raw,
         function(x) is.factor(x) || is.character(x),
@@ -93,9 +102,10 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
     }
   }
 
+  mf_new <- model.frame(rhs, data = newdata, na.action = na.pass, xlev = xlev)
   model.matrix(
     rhs,
-    data = newdata,
+    data = mf_new,
     xlev = xlev,
     contrasts.arg = contrasts_arg
   )
@@ -105,6 +115,10 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
   model_obj <- fit$model
   if (is.null(model_obj$formula) || is.null(model_obj$raw_data)) {
     stop("This model object does not contain a formula or the original data.")
+  }
+  if (!is.null(model_obj$family) && model_obj$family %in% c("ordered", "sequential")) {
+    stop(sprintf("Effect predictions are not yet available for family '%s'.", model_obj$family),
+         call. = FALSE)
   }
 
   raw_data <- model_obj$raw_data
@@ -121,7 +135,7 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
   if (is.null(val1)) stop(sprintf("Variable '%s' not found in the data.", eff1))
   is_numeric1 <- is.numeric(val1)
   if (is_numeric1) {
-    seq1 <- seq(min(val1, na.rm = TRUE), max(val1, na.rm = TRUE), length.out = resolution)
+    seq1 <- unique(seq(min(val1, na.rm = TRUE), max(val1, na.rm = TRUE), length.out = resolution))
   } else {
     seq1 <- sort(unique(val1))
   }
@@ -131,10 +145,9 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
     if (is.null(val2)) stop(sprintf("Variable '%s' not found in the data.", eff2))
 
     if (.ce_resolve_sd_slice(val2, sd_slice)) {
-      seq2 <- c(mean(val2, na.rm = TRUE) - sd_multiplier * sd(val2, na.rm = TRUE),
-                mean(val2, na.rm = TRUE),
-                mean(val2, na.rm = TRUE) + sd_multiplier * sd(val2, na.rm = TRUE))
-      seq2 <- round(seq2, 2)
+      spread <- sd(val2, na.rm = TRUE)
+      if (is.na(spread)) spread <- 0
+      seq2 <- unique(mean(val2, na.rm = TRUE) + c(-1, 0, 1) * sd_multiplier * spread)
     } else {
       seq2 <- sort(unique(val2))
     }
@@ -180,29 +193,23 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
 }
 
 .ce_beta_from_lists <- function(fit, con, tran = NULL) {
-  if (!is.null(con$beta)) {
-    return(as.numeric(con$beta))
+  beta <- con[["beta"]] %||% tran[["beta"]]
+  if (!is.null(beta)) {
+    return(as.numeric(beta))
   }
-  if (is.null(con$b)) {
-    stop("Could not find fixed effect parameters (b or beta) in the fit object.")
-  }
-
-  b <- as.numeric(con$b)
-  intercept <- NULL
-  if (!is.null(con$Intercept)) {
-    intercept <- as.numeric(con$Intercept)
-  } else if (!is.null(tran$Intercept)) {
-    intercept <- as.numeric(tran$Intercept)
-  } else if (!is.null(con$Intercept_c)) {
+  b <- con[["b"]] %||% tran[["b"]]
+  intercept <- con[["Intercept"]] %||% tran[["Intercept"]]
+  if (is.null(intercept) && !is.null(con[["Intercept_c"]])) {
+    intercept <- con[["Intercept_c"]]
     x_mean <- fit$model$data$X_mean
     if (!is.null(x_mean) && length(b) > 0) {
-      intercept <- as.numeric(con$Intercept_c) - sum(b * as.numeric(x_mean))
-    } else {
-      intercept <- as.numeric(con$Intercept_c)
+      intercept <- intercept - sum(b * as.numeric(x_mean))
     }
   }
-
-  if (!is.null(intercept)) c(intercept, b) else b
+  if (is.null(b) && is.null(intercept)) {
+    stop("Could not find fixed effect parameters in the fit object.")
+  }
+  c(as.numeric(intercept), as.numeric(b))
 }
 
 .ce_beta_from_unc <- function(fit, u) {
@@ -220,15 +227,16 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
 }
 
 .ce_align_beta_design <- function(X_new, beta) {
-  if (ncol(X_new) != length(beta)) {
-    if (ncol(X_new) == length(beta) + 1 && colnames(X_new)[1] == "(Intercept)") {
+  p <- if (is.matrix(beta)) ncol(beta) else length(beta)
+  if (ncol(X_new) != p) {
+    if (ncol(X_new) == p + 1L && identical(colnames(X_new)[1L], "(Intercept)")) {
       X_new <- X_new[, -1, drop = FALSE]
-    } else if (length(beta) == ncol(X_new) + 1) {
+    } else if (p == ncol(X_new) + 1L && !"(Intercept)" %in% colnames(X_new)) {
       X_new <- cbind(`(Intercept)` = 1, X_new)
     } else {
       stop(sprintf(
         "Dimension mismatch: Design matrix has %d columns, but fixed effects have %d parameters.",
-        ncol(X_new), length(beta)
+        ncol(X_new), p
       ))
     }
   }
@@ -381,6 +389,38 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
   res
 }
 
+.ce_beta_draws <- function(fit) {
+  draws <- fit$draws(inc_transform = TRUE, inc_generate = FALSE)
+  vars <- sub("\\[.*\\]$", "", dimnames(draws)[[3L]])
+  n_draws <- prod(dim(draws)[1:2])
+  get_draws <- function(var) {
+    idx <- which(vars == var)
+    if (length(idx)) matrix(draws[, , idx, drop = FALSE], n_draws, length(idx))
+  }
+
+  beta <- get_draws("beta")
+  if (!is.null(beta)) return(beta)
+
+  b <- get_draws("b")
+  intercept <- get_draws("Intercept")
+  if (is.null(intercept)) {
+    intercept <- get_draws("Intercept_c")
+    x_mean <- fit$model$data$X_mean
+    if (!is.null(intercept) && !is.null(b) && !is.null(x_mean)) {
+      intercept <- intercept - b %*% as.numeric(x_mean)
+    }
+  }
+  if (is.null(b) && is.null(intercept)) {
+    stop("Could not find fixed effect parameters in the fit object.")
+  }
+  cbind(intercept, b)
+}
+
+.ce_predict_draws <- function(fit, X_new, beta) {
+  X_new <- .ce_align_beta_design(X_new, beta)$X
+  .ce_inv_link(fit$model$family)(X_new %*% t(beta))
+}
+
 #' Calculate conditional effects for MCMC fit objects
 #' @method conditional_effects mcmc_fit
 #' @param fit An object of class `MCMC_Fit`.
@@ -397,162 +437,20 @@ conditional_effects.default <- function(fit, effect, prob = 0.95, sd_multiplier 
 #' @return A `ce_rtmb` object.
 #' @export
 conditional_effects.mcmc_fit <- function(fit, effect, prob = 0.95, sd_multiplier = 1, sd_slice = NULL, resolution = 100, ...) {
-  model_obj <- fit$model
-  if (is.null(model_obj$formula) || is.null(model_obj$raw_data)) {
-    stop("This model object does not contain a formula or the original data.")
-  }
+  prep <- .ce_prepare_newdata(fit, effect, sd_multiplier = sd_multiplier,
+                             sd_slice = sd_slice, resolution = resolution)
+  mu <- .ce_predict_draws(fit, prep$X_new, .ce_beta_draws(fit))
 
-  raw_data <- model_obj$raw_data
-  fam <- model_obj$family
-  X_mean <- model_obj$data$X_mean # For back-transforming Intercept_c if needed
-
-  # Check for interaction and split
-  eff_vars <- strsplit(effect, ":")[[1]]
-  if (length(eff_vars) > 2) {
-    stop("Interaction plots for 3 or more variables are not currently supported.")
-  }
-  eff1 <- eff_vars[1]
-  eff2 <- if (length(eff_vars) == 2) eff_vars[2] else NULL
-
-  # 1. Create base data frame (fixing other variables to mean/mode)
-  base_data <- lapply(raw_data, function(x) {
-    if (is.numeric(x)) {
-      mean(x, na.rm = TRUE)
-    } else if (is.factor(x) || is.character(x)) {
-      tbl <- table(x)
-      factor(names(tbl)[which.max(tbl)], levels = levels(as.factor(x)))
-    } else {
-      x[1]
-    }
-  })
-  base_data <- as.data.frame(base_data)
-
-  # 2. Create newdata moving only the effect variable
-  val1 <- raw_data[[eff1]]
-  if (is.null(val1)) stop(sprintf("Variable '%s' not found in the data.", eff1))
-
-  is_numeric1 <- is.numeric(val1)
-  if (is_numeric1) {
-    seq1 <- seq(min(val1, na.rm = TRUE), max(val1, na.rm = TRUE), length.out = resolution)
-  } else {
-    seq1 <- sort(unique(val1))
-  }
-
-  if (!is.null(eff2)) {
-    val2 <- raw_data[[eff2]]
-    if (is.null(val2)) stop(sprintf("Variable '%s' not found in the data.", eff2))
-
-    # If requested, restrict the moderator to 3 representative points (Mean-1SD, Mean, Mean+1SD)
-    if (.ce_resolve_sd_slice(val2, sd_slice)) {
-      seq2 <- c(mean(val2, na.rm=TRUE) - sd_multiplier * sd(val2, na.rm=TRUE),
-                mean(val2, na.rm=TRUE),
-                mean(val2, na.rm=TRUE) + sd_multiplier * sd(val2, na.rm=TRUE))
-      seq2 <- round(seq2, 2) # Round for better display
-    } else {
-      seq2 <- sort(unique(val2))
-    }
-
-    grid_data <- expand.grid(eff1 = seq1, eff2 = seq2)
-    names(grid_data) <- c(eff1, eff2)
-
-    newdata <- base_data[rep(1, nrow(grid_data)), , drop = FALSE]
-    newdata[[eff1]] <- grid_data[[eff1]]
-    newdata[[eff2]] <- grid_data[[eff2]]
-  } else {
-    newdata <- base_data[rep(1, length(seq1)), , drop = FALSE]
-    newdata[[eff1]] <- seq1
-  }
-
-  # 3. Create design matrix
-  X_new <- .ce_model_matrix(fit, newdata)
-
-  # 4. Obtain posterior samples (fixed effects)
-  # Handle both wrapper functions (b, Intercept_c) and custom models (beta)
-  all_pars <- dimnames(fit$draws(inc_transform=TRUE, inc_generate=FALSE))[[3]]
-  
-  if (any(grepl("^beta(\\[|$)", all_pars))) {
-    beta_samples <- fit$draws(pars = "beta", inc_random = FALSE, inc_transform = FALSE, inc_generate = FALSE)
-  } else if (any(grepl("^b(\\[|$)", all_pars))) {
-    b_samps <- fit$draws(pars = "b", inc_random = FALSE, inc_transform = FALSE, inc_generate = FALSE)
-    
-    # Try to get Intercept (transformed) or Intercept_c
-    if ("Intercept" %in% all_pars) {
-      int_samps <- fit$draws(pars = "Intercept", inc_transform = TRUE)
-    } else if ("Intercept_c" %in% all_pars) {
-      # Back-calculate Intercept from Intercept_c if X_mean is available
-      ic_samps <- fit$draws(pars = "Intercept_c")
-      if (!is.null(X_mean)) {
-        b_mat <- matrix(b_samps, nrow = dim(b_samps)[1] * dim(b_samps)[2], ncol = dim(b_samps)[3])
-        int_val <- as.numeric(ic_samps) - (b_mat %*% as.numeric(X_mean))
-        int_samps <- array(int_val, dim = c(dim(b_samps)[1], dim(b_samps)[2], 1))
-      } else {
-        int_samps <- ic_samps
-      }
-    } else {
-      int_samps <- NULL
-    }
-    
-    # Combine Intercept and b to match model.matrix output (Intercept first)
-    if (!is.null(int_samps)) {
-      I <- dim(b_samps)[1]; C <- dim(b_samps)[2]; P <- dim(b_samps)[3]
-      beta_samples <- array(NA, dim = c(I, C, P + 1))
-      beta_samples[,,1] <- int_samps
-      beta_samples[,,2:(P+1)] <- b_samps
-    } else {
-      beta_samples <- b_samps
-    }
-  } else {
-    stop("Could not find fixed effect parameters (b or beta) in the fit object.")
-  }
-
-  I <- dim(beta_samples)[1]
-  C <- dim(beta_samples)[2]
-  P <- dim(beta_samples)[3]
-  beta_flat <- matrix(beta_samples, nrow = I * C, ncol = P)
-
-  # Check dimension compatibility
-  if (ncol(X_new) != ncol(beta_flat)) {
-    # If mismatch, try to adjust X_new (e.g., if Intercept is missing in beta but present in X_new)
-    if (ncol(X_new) == ncol(beta_flat) + 1 && colnames(X_new)[1] == "(Intercept)") {
-      X_new <- X_new[, -1, drop = FALSE]
-    } else if (ncol(beta_flat) == ncol(X_new) + 1) {
-       # Maybe beta has intercept but X_new doesn't (rare but possible)
-       X_new <- cbind(1, X_new)
-    } else {
-      stop(sprintf("Dimension mismatch: Design matrix has %d columns, but fixed effects have %d parameters.", ncol(X_new), ncol(beta_flat)))
-    }
-  }
-
-  # 5. Calculate linear predictor
-  eta <- X_new %*% t(beta_flat)
-
-  # 6. Convert to expected value via inverse link function
-  if (is.null(fam)) fam <- "gaussian"
-  inv_link <- switch(fam,
-                     "gaussian" = , "lognormal" = , "student_t" = function(x) x,
-                     "poisson" = , "neg_binomial" = , "gamma" = exp,
-                     "bernoulli" = , "binomial" = plogis,
-                     function(x) x
-  )
-  mu <- inv_link(eta)
-
-  # 7. Summarize posterior distribution
-  alpha <- 1 - prob
-  lower_q <- alpha / 2
-  upper_q <- 1 - alpha / 2
-
+  alpha <- (1 - prob) / 2
   res_df <- data.frame(
-    estimate   = apply(mu, 1, mean),
-    se         = apply(mu, 1, sd),
-    lower      = apply(mu, 1, quantile, probs = lower_q),
-    upper      = apply(mu, 1, quantile, probs = upper_q)
+    estimate = rowMeans(mu),
+    se = apply(mu, 1, sd),
+    lower = apply(mu, 1, quantile, probs = alpha),
+    upper = apply(mu, 1, quantile, probs = 1 - alpha)
   )
-  res_df <- cbind(newdata[, eff_vars, drop = FALSE], res_df)
-
-  # 8. Combine results into a list and assign class
-  res <- list(data = res_df, effect_vars = eff_vars, is_numeric = is_numeric1)
-  class(res) <- "ce_rtmb"
-  return(res)
+  res_df <- cbind(prep$newdata[, prep$effect_vars, drop = FALSE], res_df)
+  structure(list(data = res_df, effect_vars = prep$effect_vars,
+                 is_numeric = prep$is_numeric), class = "ce_rtmb")
 }
 
 #' @method conditional_effects map_fit
@@ -598,10 +496,39 @@ plot.ce_rtmb <- function(x, ...) {
   y_est <- df$estimate
   y_low <- df$lower
   y_up  <- df$upper
+  finite_x <- if (x$is_numeric) is.finite(x_val) else !is.na(x_val)
+  finite_est <- finite_x & is.finite(y_est)
+  if (!any(finite_est)) stop("No finite conditional estimates to plot.", call. = FALSE)
+  ylim <- range(c(y_est, y_low, y_up), finite = TRUE)
 
   merge_plot_args <- function(defaults) {
     defaults[intersect(names(defaults), names(plot_args))] <- NULL
     c(defaults, plot_args)
+  }
+
+  draw_curve <- function(xv, est, lower, upper, col, fill) {
+    ok <- is.finite(xv) & is.finite(lower) & is.finite(upper)
+    for (idx in split(which(ok), cumsum(!ok)[ok])) {
+      if (length(idx) > 1L) {
+        polygon(c(xv[idx], rev(xv[idx])), c(lower[idx], rev(upper[idx])),
+                col = fill, border = NA)
+      } else {
+        segments(xv[idx], lower[idx], xv[idx], upper[idx], col = col, lwd = 2)
+      }
+    }
+    ok <- is.finite(xv) & is.finite(est)
+    est[!ok] <- NA_real_
+    if (length(unique(xv[ok])) == 1L) {
+      points(xv[ok], est[ok], col = col, pch = 16)
+    } else {
+      lines(xv, est, col = col, lwd = 2)
+    }
+  }
+
+  draw_points <- function(xv, est, lower, upper, col) {
+    ok <- is.finite(lower) & is.finite(upper)
+    if (any(ok)) segments(xv[ok], lower[ok], xv[ok], upper[ok], col = col, lwd = 2)
+    points(xv, est, col = col, pch = 16, cex = 1.5)
   }
 
   if (!has_interaction) {
@@ -611,24 +538,22 @@ plot.ce_rtmb <- function(x, ...) {
 
     if (x$is_numeric) {
       do.call(plot, merge_plot_args(list(
-        x = x_val, y = y_est, type = "n", ylim = range(c(y_low, y_up)),
+        x = x_val, y = y_est, type = "n", ylim = ylim,
         xlab = eff1, ylab = "Predicted value", main = paste("Conditional effect of", eff1)
       )))
-      polygon(c(x_val, rev(x_val)), c(y_low, rev(y_up)), col = col_ribbon, border = NA)
-      lines(x_val, y_est, col = col_line, lwd = 2)
+      draw_curve(x_val, y_est, y_low, y_up, col_line, col_ribbon)
     } else {
       x_fct <- as.factor(x_val)
       x_num <- as.numeric(x_fct)
       lvls <- levels(x_fct)
       
       do.call(plot, merge_plot_args(list(
-        x = x_num, y = y_est, type = "n", ylim = range(c(y_low, y_up)),
+        x = x_num, y = y_est, type = "n", ylim = ylim,
         xlim = c(0.5, length(lvls) + 0.5), xaxt = "n",
         xlab = eff1, ylab = "Predicted value", main = paste("Conditional effect of", eff1)
       )))
       axis(1, at = 1:length(lvls), labels = lvls)
-      segments(x0 = x_num, y0 = y_low, x1 = x_num, y1 = y_up, col = col_line, lwd = 2)
-      points(x_num, y_est, col = col_line, pch = 16, cex = 1.5)
+      draw_points(x_num, y_est, y_low, y_up, col_line)
     }
 
   } else {
@@ -646,7 +571,7 @@ plot.ce_rtmb <- function(x, ...) {
 
     if (x$is_numeric) {
       do.call(plot, merge_plot_args(list(
-        x = x_val, y = y_est, type = "n", ylim = range(c(y_low, y_up)),
+        x = x_val, y = y_est, type = "n", ylim = ylim,
         xlab = eff1, ylab = "Predicted value",
         main = paste("Conditional effect of", eff1, "by", eff2)
       )))
@@ -654,8 +579,7 @@ plot.ce_rtmb <- function(x, ...) {
       for (i in seq_along(groups)) {
         idx <- df[[eff2]] == groups[i]
         xv <- df[[eff1]][idx]
-        polygon(c(xv, rev(xv)), c(df$lower[idx], rev(df$upper[idx])), col = cols_ribbon[i], border = NA)
-        lines(xv, df$estimate[idx], col = cols_line[i], lwd = 2)
+        draw_curve(xv, y_est[idx], y_low[idx], y_up[idx], cols_line[i], cols_ribbon[i])
       }
     } else {
       x_fct <- as.factor(x_val)
@@ -663,7 +587,7 @@ plot.ce_rtmb <- function(x, ...) {
       lvls <- levels(x_fct)
 
       do.call(plot, merge_plot_args(list(
-        x = x_num, y = y_est, type = "n", ylim = range(c(y_low, y_up)),
+        x = x_num, y = y_est, type = "n", ylim = ylim,
         xlim = c(0.5, length(lvls) + 0.5), xaxt = "n",
         xlab = eff1, ylab = "Predicted value",
         main = paste("Conditional effect of", eff1, "by", eff2)
@@ -671,19 +595,22 @@ plot.ce_rtmb <- function(x, ...) {
       axis(1, at = 1:length(lvls), labels = lvls)
 
       # Shift X-axis slightly to avoid overlapping error bars
-      offset_step <- 0.1
-      offsets <- seq(-offset_step * (n_groups-1)/2, offset_step * (n_groups-1)/2, length.out = n_groups)
+      half_width <- min(0.4, 0.05 * (n_groups - 1L))
+      offsets <- seq(-half_width, half_width, length.out = n_groups)
 
       for (i in seq_along(groups)) {
         idx <- df[[eff2]] == groups[i]
         xv <- x_num[idx] + offsets[i]
-        segments(x0 = xv, y0 = df$lower[idx], x1 = xv, y1 = df$upper[idx], col = cols_line[i], lwd = 2)
-        points(xv, df$estimate[idx], col = cols_line[i], pch = 16, cex = 1.5)
+        draw_points(xv, y_est[idx], y_low[idx], y_up[idx], cols_line[i])
       }
     }
 
     # Add legend
-    legend("topright", title = eff2, legend = format(groups, digits = 3),
+    labels <- format(groups, digits = 3)
+    if (is.numeric(groups) && anyDuplicated(labels)) {
+      labels <- format(groups, digits = 17, trim = TRUE)
+    }
+    legend("topright", title = eff2, legend = labels,
            col = cols_line, lty = 1, pch = ifelse(x$is_numeric, NA, 16), lwd = 2, bty = "n")
   }
   invisible(x)

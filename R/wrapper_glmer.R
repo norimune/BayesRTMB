@@ -1895,6 +1895,18 @@ rtmb_glmer <- function(formula, data = NULL, family = "gaussian", laplace = FALS
   } else {
     if (family %in% c("gaussian", "lognormal", "student_t")) "lm" else "glm"
   }
+  # Preserve fitted prediction calls (e.g., poly coefficients) for fixed terms.
+  X_pred_terms <- delete.response(terms(nobars(formula)))
+  mf_terms <- terms(mf)
+  fixed_vars <- as.list(attr(X_pred_terms, "variables"))[-1L]
+  mf_vars <- as.list(attr(mf_terms, "variables"))[-1L]
+  predvars <- attr(mf_terms, "predvars")
+  pred_idx <- match(fixed_vars, mf_vars)
+  if (!is.null(predvars) && !anyNA(pred_idx)) {
+    attr(X_pred_terms, "predvars") <- as.call(as.list(predvars)[c(1L, pred_idx + 1L)])
+  } else if (length(fixed_vars)) {
+    X_pred_terms <- NULL
+  }
   obj$extra <- list(
     source = "wrapper",
     prior_type = prior$type,
@@ -1902,6 +1914,8 @@ rtmb_glmer <- function(formula, data = NULL, family = "gaussian", laplace = FALS
     X_terms = X_terms, 
     X_colnames = fixed_colnames,
     X_contrasts = glmer_terms$X_contrasts,
+    X_pred_terms = X_pred_terms,
+    X_xlevels = if (!is.null(X_pred_terms)) .getXlevels(X_pred_terms, mf),
     factors = factors,
     within = within,
     std = std
